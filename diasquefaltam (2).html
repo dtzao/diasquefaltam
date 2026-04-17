@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendário 2026</title>
+
+<style>
+:root {
+  --bg: #f4f6f8;
+  --card: #ffffff;
+  --text: #000000;
+  --primary: #1e88e5;
+}
+
+html.dark {
+  --bg: #121212;
+  --card: #1e1e1e;
+  --text: #ffffff;
+  --primary: #90caf9;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* HEADER */
+header {
+  background: var(--primary);
+  color: white;
+  padding: 15px;
+  text-align: center;
+}
+
+/* BOTÃO */
+.toggle {
+  margin-top: 10px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+/* RESUMO FIXO */
+.summary {
+  position: fixed;
+  top: 90px;
+  width: 100%;
+  display: flex;
+  justify-content: space-around;
+  padding: 10px;
+  background: var(--bg);
+  z-index: 999;
+}
+
+.summary div {
+  background: var(--card);
+  color: var(--text);
+  padding: 10px;
+  border-radius: 8px;
+  width: 45%;
+  text-align: center;
+  font-weight: bold;
+}
+
+/* CONTAINER */
+.container {
+  padding: 160px 10px 10px;
+}
+
+.month {
+  background: var(--card);
+  margin-bottom: 20px;
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.month h2 {
+  text-align: center;
+}
+
+/* GRID */
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+
+.day-name {
+  text-align: center;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.day {
+  text-align: center;
+  padding: 10px 0;
+  border-radius: 6px;
+  background: #e0e0e0;
+  cursor: pointer;
+}
+
+html.dark .day {
+  background: #2c2c2c;
+}
+
+/* ESTADOS */
+.day.riscado {
+  text-decoration: line-through;
+  background: #9e9e9e;
+}
+
+.day.verde {
+  background: #2ecc71;
+  color: white;
+}
+
+html.dark .day.verde {
+  background: #27ae60;
+}
+
+.day.feriado {
+  border: 2px solid red;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>Calendário 2026</h1>
+  <div class="toggle" onclick="toggleDarkMode()" id="toggleBtn">🌙 Modo escuro</div>
+</header>
+
+<div class="summary">
+  <div>Dias riscados: <span id="riscados">0</span></div>
+  <div>Dias verdes: <span id="verdes">0</span></div>
+</div>
+
+<div class="container" id="calendar"></div>
+
+<script>
+const STORAGE_KEY = "cal2026";
+let savedData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+
+const meses = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho",
+"Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+
+const diasSemana = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+
+const feriados = {
+  "1-1":"Ano Novo","4-21":"Tiradentes","5-1":"Trabalhador",
+  "9-7":"Independência","10-12":"Aparecida",
+  "11-2":"Finados","11-15":"República","12-25":"Natal"
+};
+
+let riscados = 0;
+let verdes = 0;
+
+function salvar(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(savedData));
+}
+
+function atualizar(){
+  document.getElementById("riscados").innerText = riscados;
+  document.getElementById("verdes").innerText = verdes;
+}
+
+/* DARK MODE FUNCIONANDO */
+function toggleDarkMode(){
+  document.documentElement.classList.toggle("dark");
+  const ativo = document.documentElement.classList.contains("dark");
+  localStorage.setItem("dark", ativo);
+
+  document.getElementById("toggleBtn").innerText =
+    ativo ? "☀️ Modo claro" : "🌙 Modo escuro";
+}
+
+/* carregar */
+if(localStorage.getItem("dark") === "true"){
+  document.documentElement.classList.add("dark");
+  document.getElementById("toggleBtn").innerText = "☀️ Modo claro";
+}
+
+const hoje = new Date();
+const calendar = document.getElementById("calendar");
+
+for(let m=0;m<12;m++){
+  const month = document.createElement("div");
+  month.className="month";
+
+  const title=document.createElement("h2");
+  title.innerText=meses[m];
+  month.appendChild(title);
+
+  const grid=document.createElement("div");
+  grid.className="days";
+
+  diasSemana.forEach(d=>{
+    const el=document.createElement("div");
+    el.className="day-name";
+    el.innerText=d;
+    grid.appendChild(el);
+  });
+
+  let first=new Date(2026,m,1).getDay();
+  let total=new Date(2026,m+1,0).getDate();
+
+  for(let i=0;i<first;i++) grid.appendChild(document.createElement("div"));
+
+  for(let d=1;d<=total;d++){
+    let key=`2026-${m+1}-${d}`;
+    let day=document.createElement("div");
+    day.className="day";
+    day.innerText=d;
+
+    if(savedData[key]==="riscado"){day.classList.add("riscado");riscados++;}
+    if(savedData[key]==="verde"){day.classList.add("verde");verdes++;}
+
+    day.onclick=()=>{
+      let acao = day.classList.contains("verde") ? "remover verde"
+        : day.classList.contains("riscado") ? "marcar verde"
+        : "riscar dia";
+
+      if(!confirm("Deseja "+acao+"?")) return;
+
+      if(day.classList.contains("verde")){
+        day.classList.remove("verde");
+        delete savedData[key];
+        verdes--;
+      }else if(day.classList.contains("riscado")){
+        day.classList.remove("riscado");
+        day.classList.add("verde");
+        savedData[key]="verde";
+        riscados--; verdes++;
+      }else{
+        day.classList.add("riscado");
+        savedData[key]="riscado";
+        riscados++;
+      }
+
+      salvar(); atualizar();
+    };
+
+    grid.appendChild(day);
+  }
+
+  month.appendChild(grid);
+  calendar.appendChild(month);
+}
+
+atualizar();
+</script>
+
+</body>
+</html>
